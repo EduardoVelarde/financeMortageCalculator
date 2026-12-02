@@ -1,18 +1,10 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import {
-  Line,
-  LineChart,
-  CartesianGrid,
-  Tooltip,
-  XAxis,
-  YAxis,
-  ResponsiveContainer,
-  Legend
-} from 'recharts';
 import { calculateInvestment, deriveLoanValues, getDefaultInputs, validateInputs, type CalculatorInputs } from '@/lib/finance';
-import { formatCurrency, formatMonthsToYears } from '@/lib/format';
+import { formatCurrency } from '@/lib/format';
+import { ResultMetrics, StrategyComparison } from './investment-results';
+import { ProjectionChart } from './projection-chart';
 
 const FIELD_DEFINITIONS: Array<{ key: keyof CalculatorInputs; label: string; step?: string; help?: string }> = [
   { key: 'propertyPrice', label: 'Precio de la propiedad', step: '1000' },
@@ -102,20 +94,8 @@ export function InvestmentCalculator() {
   const errors = useMemo(() => validateInputs(inputs), [inputs]);
   const result = useMemo(() => calculateInvestment(inputs), [inputs]);
 
-  const fifthYear = result.annualRows.find((row) => row.year === 5) ?? result.annualRows[result.annualRows.length - 1];
-  const tenthYear = result.annualRows.find((row) => row.year === 10) ?? result.annualRows[result.annualRows.length - 1];
-
-  const chartData = result.annualRows.map((row) => ({
-    year: row.year,
-    deudaBase: Math.max(row.remainingDebtBase, 0),
-    deudaConAportaciones: Math.max(row.remainingDebtWithExtras, 0),
-    rentaMensual: row.rentMonthly,
-    patrimonioBase: row.netWorthBase,
-    patrimonioConAportaciones: row.netWorthWithExtras
-  }));
-
   return (
-    <section className="grid gap-6 lg:grid-cols-[420px_1fr]">
+    <section className="grid gap-6 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
       <div className="card h-fit space-y-3">
         <h2 className="text-lg font-semibold">Entradas del análisis</h2>
         <p className="text-sm text-slate-600">Modelo pensado para créditos hipotecarios en México con estrategia de reducción de plazo.</p>
@@ -181,75 +161,25 @@ export function InvestmentCalculator() {
         ) : null}
       </div>
 
-      <div className="space-y-6">
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          <MetricCard title="Flujo mensual inicial" value={formatCurrency(result.initialMonthlyCashFlow)} help="Renta - hipoteca - gastos." />
-          <MetricCard title="Flujo mensual año 5" value={formatCurrency(fifthYear.cashFlowMonthly)} />
-          <MetricCard title="Flujo mensual año 10" value={formatCurrency(tenthYear.cashFlowMonthly)} />
-          <MetricCard title="Tiempo estimado para liquidar" value={formatMonthsToYears(result.withExtras.payoffMonths)} />
-          <MetricCard title="Reducción de plazo" value={formatMonthsToYears(result.reducedTermMonths)} />
-          <MetricCard title="Patrimonio neto proyectado" value={formatCurrency(result.netWorthProjected)} help="Valor de mercado proyectado menos deuda restante." />
-          <MetricCard title="Ahorro estimado en intereses" value={formatCurrency(result.interestSavings)} />
-          <MetricCard title="Beneficio total estimado" value={formatCurrency(result.totalBenefitEstimated)} help="Ganancia neta acumulada de rentas después de hipoteca y gastos en el horizonte." />
-        </div>
+      <div className="min-w-0 space-y-6">
+        <ResultMetrics result={result} />
 
         <div className="grid gap-4 xl:grid-cols-2">
-          <ChartCard title="Evolución de deuda restante">
-            <ResponsiveContainer width="100%" height={260}>
-              <LineChart data={chartData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="year" />
-                <YAxis tickFormatter={(v) => `${Math.round(v / 1000)}k`} />
-                <Tooltip formatter={(value: number) => formatCurrency(value)} />
-                <Legend />
-                <Line type="monotone" dataKey="deudaBase" stroke="#ef4444" name="Sin aportaciones" strokeWidth={2} dot={false} />
-                <Line type="monotone" dataKey="deudaConAportaciones" stroke="#2563eb" name="Con aportaciones" strokeWidth={2} dot={false} />
-              </LineChart>
-            </ResponsiveContainer>
-          </ChartCard>
-
-          <ChartCard title="Evolución de renta mensual">
-            <ResponsiveContainer width="100%" height={260}>
-              <LineChart data={chartData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="year" />
-                <YAxis tickFormatter={(v) => `${Math.round(v / 1000)}k`} />
-                <Tooltip formatter={(value: number) => formatCurrency(value)} />
-                <Line type="monotone" dataKey="rentaMensual" stroke="#10b981" strokeWidth={2} dot={false} />
-              </LineChart>
-            </ResponsiveContainer>
-          </ChartCard>
-
-          <ChartCard title="Evolución de patrimonio neto">
-            <ResponsiveContainer width="100%" height={260}>
-              <LineChart data={chartData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="year" />
-                <YAxis tickFormatter={(v) => `${Math.round(v / 1000)}k`} />
-                <Tooltip formatter={(value: number) => formatCurrency(value)} />
-                <Legend />
-                <Line type="monotone" dataKey="patrimonioBase" stroke="#f59e0b" name="Base" strokeWidth={2} dot={false} />
-                <Line type="monotone" dataKey="patrimonioConAportaciones" stroke="#2563eb" name="Con aportaciones" strokeWidth={2} dot={false} />
-              </LineChart>
-            </ResponsiveContainer>
-          </ChartCard>
-
+          <div className="card min-w-0">
+            <h3 className="mb-2 font-semibold">Evolución de deuda restante</h3>
+            <ProjectionChart rows={result.annualRows} metric="debt" />
+          </div>
+          <div className="card min-w-0">
+            <h3 className="mb-2 font-semibold">Evolución de renta mensual</h3>
+            <ProjectionChart rows={result.annualRows} metric="rent" />
+          </div>
+          <div className="card min-w-0">
+            <h3 className="mb-2 font-semibold">Evolución de patrimonio neto</h3>
+            <ProjectionChart rows={result.annualRows} metric="equity" />
+          </div>
           <div className="card space-y-4">
-            <h3 className="text-base font-semibold">Comparativa de escenarios</h3>
-            <div className="grid gap-3 text-sm md:grid-cols-2">
-              <ScenarioSummary
-                title="Escenario base"
-                payoff={result.base.payoffMonths}
-                interest={result.base.totalInterestPaid}
-                debt={result.base.remainingDebtAtHorizon}
-              />
-              <ScenarioSummary
-                title="Con aportaciones"
-                payoff={result.withExtras.payoffMonths}
-                interest={result.withExtras.totalInterestPaid}
-                debt={result.withExtras.remainingDebtAtHorizon}
-              />
-            </div>
+            <h3 className="font-semibold">Comparativa de escenarios</h3>
+            <StrategyComparison result={result} />
           </div>
         </div>
 
@@ -282,39 +212,5 @@ export function InvestmentCalculator() {
         </div>
       </div>
     </section>
-  );
-}
-
-function MetricCard({ title, value, help }: { title: string; value: string; help?: string }) {
-  return (
-    <article className="card">
-      <p className="mb-1 flex items-center gap-2 text-xs uppercase tracking-wide text-slate-500">
-        {title}
-        {help ? <span className="help" title={help}>?</span> : null}
-      </p>
-      <p className="text-lg font-bold text-slate-900">{value}</p>
-    </article>
-  );
-}
-
-function ChartCard({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="card">
-      <h3 className="mb-2 text-base font-semibold">{title}</h3>
-      {children}
-    </div>
-  );
-}
-
-function ScenarioSummary({ title, payoff, interest, debt }: { title: string; payoff: number; interest: number; debt: number }) {
-  return (
-    <article className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-      <p className="font-semibold text-slate-800">{title}</p>
-      <ul className="mt-2 space-y-1">
-        <li>Liquidación estimada: <strong>{formatMonthsToYears(payoff)}</strong></li>
-        <li>Intereses totales: <strong>{formatCurrency(interest)}</strong></li>
-        <li>Deuda al horizonte: <strong>{formatCurrency(debt)}</strong></li>
-      </ul>
-    </article>
   );
 }
