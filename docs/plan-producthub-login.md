@@ -1,0 +1,51 @@
+# FinanceMortgage · Actualización del SDK de ProductHub y pruebas de login
+
+Revisión del 23 de diciembre de 2026 para el producto `finance-mortgage`.
+
+**Recomendación.** Preparar la integración con `@producthub/next@0.1.2` y verificarla en un entorno de prueba antes de publicarla. Restringir la calculadora afectará a quienes hoy la usan sin cuenta.
+
+## Evidencia
+
+| Entorno | Comprobación | Resultado |
+| --- | --- | --- |
+| [Producción](https://finance-mortage-calculator.vercel.app) | Vercel, [commit 4cd1780](https://github.com/EduardoVelarde/financeMortageCalculator/commit/4cd178009ce54779b8a8cd86199336f82ec83dce) de main | La versión publicada ofrece la vista previa comercial y aún no incluye el SDK. |
+| Navegador sin sesión | `/calculator` → 200 | Se muestra el campo «Precio de la propiedad» sin redirigir al login. |
+| Navegador sin sesión | `/login` → 200, `/api/access` → 404, `/demo` → 200 | Falta el enlace a ProductHub. No fue posible iniciar OAuth real. La demo está disponible. |
+| Vercel | El listado de variables del proyecto FinanceMortgage llegó vacío | Confirmar la configuración efectiva por entorno. No se consultaron valores descifrados. |
+| ProductHub | Producción en `3f9b7d0`. El [paquete de main](https://github.com/EduardoVelarde/ProductHub/blob/3f9b7d0e4b2e55758a4e66c32f812a0dd2ee5b8a/packages/next/package.json) declara `0.1.0` | La versión `0.1.2` y los ajustes de consentimiento son cambios locales pendientes de versionar. |
+| FinanceMortgage local | Rama `producthub-v1-qa`, cambios sin commit | La integridad de `vendor/producthub-next-0.1.2.tgz` coincide con el lockfile. Su `dist/index.js` coincide con el instalado y el compilado local de ProductHub. |
+
+La compilación local terminó correctamente. **Pasaron 7 de 7 pruebas** de [autenticación y acceso](../tests/purchase.spec.ts) con Chrome instalado. Cubren acceso y revocación con cierre de sesión, callback sin solicitud previa, permisos de la API y demo, renovación, expiración, sesión inválida y caída del proveedor.
+
+```sh
+npm run build
+PLAYWRIGHT_CHROME=1 PLAYWRIGHT_PRODUCTION=1 npm run test:e2e -- tests/purchase.spec.ts --grep-invert 'enlace de compra'
+```
+
+En [Playwright](../playwright.config.ts), `PLAYWRIGHT_PRODUCTION=1` ejecuta `next start` en `127.0.0.1:3100` con [OIDC simulado](../tests/oidc-fixture.mjs) en el puerto 3199. Se usó Chrome porque faltaba el Chromium requerido por Playwright.
+
+## Plan de actualización
+
+1. **Fijar la versión en ProductHub.** Revisar y versionar los cambios en `packages/next` que validan el origen del callback y evitan bucles de renovación ante un 401. Registrar el commit de origen, ejecutar `npm pack -w @producthub/next` y comparar el contenido con el paquete local. Si cambia el código de una versión ya distribuida, asignar una versión nueva.
+2. **Completar la integración en FinanceMortgage.** Incluir el paquete elegido, manifiesto, lockfile, las cuatro rutas de `app/auth`, las páginas de login y acceso denegado, la protección de `/calculator`, `/api/access` y las pruebas. Revisar por separado los cambios ajenos al login. Validar desde una copia limpia con `npm ci`, `npm run lint`, `npm run typecheck`, `npm run build` y la suite completa de Playwright. Añadir una aserción de 503 para la API ante una caída simulada.
+3. **Probar los tres servicios.** Ejecutar en ProductHub `npx playwright test --config playwright.cross.config.ts` con los tres builds locales y PostgreSQL desechable, según `ProductHub/docs/integracion-productos.md`. Verificar el paso por ReleaseReady al consentimiento de ProductHub, la aprobación, el rechazo y la reutilización de sesión. Confirmar el estado de la migración `20261220000000_direct_sessions_only` de ReleaseReady antes de habilitar el cliente externo.
+4. **Preparar cada entorno.** Comprobar el registro de `finance-mortgage` y vincular su cliente OAuth confidencial de Supabase sin duplicarlo. Usar `client_secret_post`, con cliente y clave de sesión distintos por entorno. En preview usar un dominio estable. En producción registrar exactamente `https://finance-mortage-calculator.vercel.app/auth/callback` y abrir el producto en `/calculator`. Configurar en servidor las siete variables `PRODUCTHUB_*` de [.env.example](../.env.example), confirmar el dominio canónico y mantener desactivados el modo demo local, las compras en ambos servicios y la publicación en catálogo.
+5. **Validar y publicar por etapas.** Ejecutar la matriz en preview con el proveedor real. Confirmar que quienes deban conservar acceso tengan permiso. Preparar una versión de respaldo que mantenga la restricción. Tras autorizar el cambio, publicar y verificar primero los ajustes necesarios de los servicios compartidos y después FinanceMortgage. Repetir la matriz en el dominio público.
+
+## Pruebas pendientes en producción
+
+Usar sesiones aisladas y cuentas dedicadas con y sin permiso. Separar la configuración de Playwright para el dominio real, sin servidores locales ni llamadas a `/fixture/*`. Evitar pagos reales, interrupciones del proveedor y cambios a cuentas de clientes.
+
+| Caso | Resultado para aprobar |
+| --- | --- |
+| Abrir `/calculator` sin sesión | Redirige a `/login?next=%2Fcalculator`, oculta los controles y `/api/access` devuelve 401. Portada y demo públicas. |
+| Entrar con Google y con correo en sesiones separadas | Cada método completa el consentimiento y el callback. Con permiso vuelve a `/calculator`, permite editar y devuelve 200 en la API también al recargar. |
+| Entrar sin permiso | Muestra `/access-required` sin controles de cálculo. La API devuelve 403. |
+| Rechazar el consentimiento sin sesión previa en FinanceMortgage | Muestra `/access-required?status=sign-in`. La API devuelve 401. |
+| Cerrar sesión y volver a entrar | El POST de salida vuelve a la portada y la API devuelve 401. Una nueva entrada permite reutilizar la sesión de ProductHub si sigue vigente. |
+| Esperar la expiración del token | Con renovación válida se mantiene el acceso sin bucles. Con sesión vencida se solicita login. |
+| Revocar solo el permiso de una cuenta de prueba autorizada | La siguiente consulta devuelve 403 y la recarga bloquea la calculadora. Restaurar el permiso inicial al finalizar. |
+
+Registrar hora, entorno, commit, ruta sin parámetros, estado HTTP y resultado. Revisar errores en Vercel. Omitir cookies, códigos, tokens y datos personales. Comprobar que la API devuelve `Cache-Control: private, no-store`.
+
+**Criterio de salida.** Aprobar cuando se cumpla la matriz sin bucles, errores de callback ni acceso sin permiso. Ante una regresión, detener la promoción o restaurar una versión compatible que conserve el control de acceso. Si aún no existe, mostrar indisponibilidad en la calculadora y mantener pública la demo. Volver a `4cd1780` reabriría el acceso completo.

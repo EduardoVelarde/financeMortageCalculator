@@ -1,7 +1,5 @@
 export const product = {
   name: 'FinanceMortgage',
-  price: 299,
-  currency: 'MXN',
   title: 'FinanceMortgage | Calculadora de Inversión Inmobiliaria en México',
   description: 'Simula créditos hipotecarios, analiza ingresos por renta, calcula el ahorro en intereses y proyecta tu patrimonio antes de invertir en una propiedad.',
   keywords: [

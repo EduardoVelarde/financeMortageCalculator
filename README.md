@@ -1,50 +1,45 @@
 # FinanceMortgage
 
-Calculadora de inversión en renta para el mercado mexicano. La vista previa comercial ofrece una landing en `/`, un caso fijo e interactivo en `/demo` y la calculadora completa en `/calculator`. `/login` y `/activate` explican el estado de las cuentas y licencias.
+Calculadora de inversión en renta para el mercado mexicano. La página principal y la demo fija son públicas. La calculadora completa en `/calculator` requiere una sesión y acceso vigente al producto `finance-mortgage` en ProductHub.
 
-## Desarrollo local
+## Desarrollo y pruebas
 
-Probado con Node.js 20 y npm 10. Ejecuta desde la raíz del proyecto.
+Usa Node.js 20.19 o una versión posterior compatible con Next.js.
 
 ```sh
 npm ci
 npm run dev
-```
-
-Abre [http://localhost:3000](http://localhost:3000). La calculadora y la demo funcionan sin variables de entorno. Usa [`.env.example`](.env.example) como referencia para `.env.local`.
-
-## Verificaciones
-
-```sh
-npx playwright install chromium
 npm run lint
 npm run typecheck
+npx playwright install chromium
 npm run test:e2e
-PLAYWRIGHT_GUMROAD_MODE=invalid npm run test:e2e
-PLAYWRIGHT_GUMROAD_MODE=valid npm run test:e2e
-NEXT_PUBLIC_GUMROAD_PRODUCT_URL=https://financemortgage.gumroad.com/l/financemortgage npm run build
-PLAYWRIGHT_PRODUCTION=1 PLAYWRIGHT_GUMROAD_MODE=valid npm run test:e2e
+PLAYWRIGHT_CHECKOUT=1 npm run test:e2e -- tests/purchase.spec.ts
 ```
 
-Detén el servidor de desarrollo antes de probar para que Playwright pueda usar su propia instancia de Next.js. Si ya tienes instalado Chrome, puedes añadir `PLAYWRIGHT_CHROME=1` a los comandos de Playwright. Las pruebas interceptan las visitas a Gumroad. La prueba de reproducción se ejecuta cuando hay un video en `public/videos`. La última ejecución de Playwright verifica que la compra permanezca deshabilitada en producción incluso con una URL configurada durante el build.
+Playwright inicia una instancia local de prueba de OIDC y verifica el flujo de autorización de la calculadora. En una instalación de desarrollo, copia `.env.example` a `.env.local` y configura un cliente de ProductHub para usar la calculadora. La portada y la demo funcionan sin credenciales.
 
-## Publicar la vista previa en Vercel
+## Integración y despliegue
 
-1. Usa el proyecto Vercel existente con el preset Next.js, `npm ci` y `npm run build`. Publica primero un despliegue Preview y confirma las cinco rutas, las gráficas y la descarga CSV.
-2. Si cambias de dominio, configura `FINANCEMORTGAGE_SITE_URL` con el nuevo origen HTTPS antes de compilar. La canónica, las imágenes sociales y el sitemap usarán ese origen.
-3. Configura `NEXT_PUBLIC_GUMROAD_PRODUCT_URL` solo para una prueba controlada en Preview, con el enlace de producto que entrega Gumroad en formato `https://<tienda>.gumroad.com/l/<producto>`. El build de producción mantiene deshabilitada la compra incluso si la variable está presente. El precio de lanzamiento propuesto se modifica en `lib/commercial.ts`.
-4. Configura los destinos HTTPS aprobados de términos, privacidad, reembolsos, licencia y soporte cuando estén disponibles. El sitio muestra su estado como «Próximamente» mientras falten.
-5. Para agregar el video, guarda el MP4 o WebM en `public/videos/finance-mortgage-demo.mp4` o `public/videos/finance-mortgage-demo.webm` antes de compilar. El reproductor usa una captura real de portada. Si no hay video, la landing muestra una vista del producto que lleva a la demo mediante su CTA.
-6. Genera un build nuevo en el entorno Production desde el commit verificado para aplicar la configuración pública. Las entradas de la calculadora se procesan en el navegador.
+En validación conserva el catálogo oculto y los dos controles de compra en `false`. El producto de Stripe se vincula después de las pruebas locales y de la autorización para producción.
+`GET /api/access` consulta ProductHub con el token del servidor. Devuelve 200 para acceso vigente, 401 para login o renovación, 403 para falta de permisos y 503 si no hay respuesta confiable. La revocación se aplica en la siguiente consulta de servidor o recarga. El navegador conserva los cálculos ya abiertos.
 
-## Activar ventas en una fase posterior
 
-- Habilitar claves para el producto de Gumroad y confirmar su precio, moneda y condiciones antes de compartir el enlace de compra. Implementar sesión de Supabase Auth y un endpoint de activación en el servidor que verifique la clave para el identificador del producto. Usar una sesión de servidor para autorizar el acceso a `/calculator`.
-- Vincular el identificador verificado de compra a un solo usuario mediante una restricción única en la base de datos. Hacer la activación idempotente para la misma cuenta y rechazar la segunda cuenta salvo transferencia autorizada. Permitir revocar el acceso por reembolso o contracargo mediante conciliación de compras. Mantener las credenciales en el servidor y excluir las claves de los registros.
-- Validar de principio a fin la entrega, activación, segundo intento con la misma licencia y reembolso con una compra de prueba antes de habilitar el cobro público. Publicar las condiciones y los canales de soporte aprobados.
+1. Registra `finance-mortgage` en el catálogo de ProductHub. Configura su URL de apertura hacia `/calculator` y guarda el borrador. Para el lanzamiento se utilizará un precio de pago único en MXN. La página de compra en ProductHub muestra el precio del catálogo.
+2. Registra un cliente confidencial OAuth por entorno en el proyecto Supabase de ProductHub. Usa autenticación `client_secret_post` y registra la URL exacta `https://<dominio-financemortgage>/auth/callback`. Guarda el client ID y callback en ProductHub.
+3. Completa las variables de servidor de `.env.example` en FinanceMortgage. Usa una clave de sesión distinta por entorno. Genera cada clave con `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`. El SDK se instala desde el tarball versionado de `vendor/`.
+4. Usa el proveedor simulado de Playwright con `PLAYWRIGHT_CHECKOUT=1` para verificar el enlace de compra local. Prueba los eventos de pago en la base de pruebas de ProductHub. Confirma que la devolución retira el acceso y que `/demo` continúa disponible.
+5. Conserva la vista previa de producción hasta verificar el flujo completo. Para el corte, confirma las URLs legales y el precio, configura las credenciales OAuth de producción y deja las compras cerradas hasta habilitar ambos lados del flujo.
 
-Más información en la [documentación de claves de licencia de Gumroad](https://gumroad.com/help/article/76-license-keys).
+## Contenido comercial
 
-## Analítica
+Configura `FINANCEMORTGAGE_SITE_URL` al cambiar el dominio canónico. Para agregar un video, guarda el MP4 o WebM en `public/videos/finance-mortgage-demo.mp4` o `public/videos/finance-mortgage-demo.webm`. La página muestra la imagen de portada y el enlace a la demo cuando no hay video.
 
-`lib/commercial-events.ts` define el evento de navegador `financemortgage:commercial` y sus datos permitidos. Las visitas, CTA de demo, reproducción de video, visibilidad del precio, clic de compra y entrada al flujo de activación pueden medirse mediante un adaptador futuro. El evento de activación exitosa se reserva para la confirmación de servidor. El sitio no almacena ni envía los eventos a un proveedor en esta fase.
+`lib/commercial-events.ts` define eventos de navegador con los datos permitidos. La aplicación no envía esos eventos a un proveedor. Los datos ingresados en la calculadora se procesan en el navegador.
+
+## Validación de acceso y recuperación
+
+La integración usa el SDK 0.1.2 del commit local `5aa617c` de ProductHub. En Vercel solo una preview con `PRODUCTHUB_PRODUCT=finance-mortgage-qa` usa el producto oculto de QA. Sus compras permanecen deshabilitadas. Producción siempre exige `finance-mortgage`.
+
+`PLAYWRIGHT_PRODUCTION=1 npm run test:e2e` usa el build local y el simulador. Para comprobar el dominio público sin credenciales ejecuta `npm run test:remote`. Para una preview indica `FINANCEMORTGAGE_TEST_ORIGIN` con el origen HTTPS. La protección de Vercel debe admitir la sesión de prueba. Con `PLAYWRIGHT_CHROME=1` se usa Chrome instalado.
+
+Si se necesita suspender el acceso, configura `FINANCEMORTGAGE_MAINTENANCE=true` en el entorno afectado y vuelve a desplegar esta versión. Verifica que la API devuelva 503, la calculadora redirija a indisponibilidad y la demo siga pública. Para recuperar, corrige la causa, vuelve a desplegar con el indicador en false y repite las pruebas. Consulta el [plan y la matriz de pruebas](docs/plan-producthub-login.md).

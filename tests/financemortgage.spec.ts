@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { commercialEventName, type CommercialEvent } from '../lib/commercial-events';
 import { getDemoVideoSources } from '../lib/commercial-server';
+import { completeLogin } from './login';
 
 const videoSources = getDemoVideoSources();
 
@@ -91,13 +92,14 @@ test('demo fija, cifras de referencia y series de estrategias', async ({ page })
   await expect(page.locator('[data-series="rentMonthly"]')).toBeVisible();
   await expect(page.getByLabel('Estrategia')).toHaveCount(0);
   await page.getByRole('link', { name: 'Simular mi propiedad' }).click();
-  await expect(page).toHaveURL(/\/calculator$/);
+  await completeLogin(page);
   expect(errors).toEqual([]);
 });
 
 test('calculadora conserva derivaciones, controles, validación y CSV', async ({ page }) => {
   const errors = captureBrowserErrors(page);
   await page.goto('/calculator');
+  await completeLogin(page);
   const price = page.getByRole('spinbutton', { name: 'Precio de la propiedad' });
   const loan = page.getByRole('spinbutton', { name: 'Monto del crédito' });
   const mortgage = page.getByRole('spinbutton', { name: 'Pago mensual estimado de hipoteca' });
@@ -151,12 +153,10 @@ test('cuenta, activación, eventos sin datos financieros y SEO', async ({ page, 
   await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
   await expect(page.locator('form')).toHaveCount(0);
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
-  await page.getByRole('link', { name: 'Activar licencia' }).click();
-  await expect(page.getByRole('heading', { name: 'Activar licencia' })).toBeVisible();
-  await expect(page.locator('form')).toHaveCount(0);
-  await expect.poll(events).toContainEqual({ name: 'activation_start' });
+  await page.goto('/activate');
+  await expect(page.getByRole('heading', { name: 'Acceso a la calculadora' })).toBeVisible();
   const expectedEvents = [
-    { name: 'landing_view' }, { name: 'pricing_view' }, { name: 'demo_click', placement: 'hero' }, { name: 'activation_start' }
+    { name: 'landing_view' }, { name: 'pricing_view' }, { name: 'demo_click', placement: 'hero' }
   ];
   const emitted = await events();
   expect(emitted.filter(({ name }) => name !== 'video_play')).toEqual(expectedEvents);
@@ -200,7 +200,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 1024 
     await expect(page).toHaveURL(/\/demo$/);
     await expectNoOverflow(page);
     await page.getByRole('link', { name: 'Simular mi propiedad' }).click();
-    await expect(page).toHaveURL(/\/calculator$/);
+    await completeLogin(page);
     await expectNoOverflow(page);
     await expect(page.getByRole('table')).toBeVisible();
     expect(errors).toEqual([]);

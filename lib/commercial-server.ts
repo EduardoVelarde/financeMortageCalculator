@@ -7,19 +7,6 @@ const canonicalOrigin = httpsUrl(process.env.FINANCEMORTGAGE_SITE_URL)?.origin
 
 export const siteUrl = new URL(canonicalOrigin);
 
-export function getPurchaseUrl(): string | undefined {
-  if (process.env.VERCEL_ENV !== 'preview' && process.env.NODE_ENV !== 'development') {
-    return undefined;
-  }
-
-  const url = httpsUrl(process.env.NEXT_PUBLIC_GUMROAD_PRODUCT_URL);
-  const gumroadHost = url && (url.hostname === 'gumroad.com' || url.hostname.endsWith('.gumroad.com'));
-  if (url && gumroadHost && !url.port && /^\/l\/[a-z\d_-]+\/?$/i.test(url.pathname)) {
-    return url.href;
-  }
-  return undefined;
-}
-
 export function getLegalLinks() {
   return [
     { label: 'Términos y condiciones', url: process.env.FINANCEMORTGAGE_TERMS_URL },

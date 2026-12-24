@@ -3,8 +3,8 @@ import Link from 'next/link';
 import { CaseStudy, ProductPreview } from '@/components/case-study';
 import { DemoLink, DemoVideo, PurchaseLink, ScrollReveals, TrackPage, TrackVisibility } from '@/components/commercial-interactions';
 import { product } from '@/lib/commercial';
-import { getDemoVideoSources, getPurchaseUrl, siteUrl } from '@/lib/commercial-server';
-import { formatCurrency } from '@/lib/format';
+import { getDemoVideoSources, siteUrl } from '@/lib/commercial-server';
+import { getPurchaseUrl } from '@/lib/producthub';
 
 export const metadata: Metadata = {
   alternates: { canonical: '/' }
@@ -57,7 +57,7 @@ const questions = [
   ['¿Necesito pagar una mensualidad?', 'La licencia personal está prevista como un pago único, sin renovación automática.'],
   ['¿Puedo analizar diferentes propiedades?', 'Sí. Puedes cambiar los datos de la propiedad y volver a simular cuantas veces quieras.'],
   ['¿Puedo exportar mis resultados?', 'Sí. La calculadora completa permite descargar la proyección anual en formato CSV.'],
-  ['¿Cómo recibo mi acceso después de comprar?', 'La venta y la activación están pendientes. Durante la vista previa puedes abrir la calculadora completa desde el navegador.'],
+  ['¿Cómo recibo mi acceso después de comprar?', 'ProductHub confirma el pago y vincula el acceso a tu cuenta.'],
   ['¿Los resultados garantizan que una propiedad será rentable?', 'Los resultados son simulaciones. El flujo, la plusvalía y el patrimonio final dependen de los supuestos y de lo que ocurra con la propiedad.'],
   ['¿Puedo utilizarla desde mi celular?', 'Sí. La landing, la demo y la calculadora se adaptan a la pantalla del celular.'],
   ['¿Qué incluye mi licencia?', 'La oferta propuesta incluye uso individual de la calculadora completa, simulaciones ilimitadas, comparación de estrategias, proyección de patrimonio y exportación CSV.']
@@ -180,16 +180,14 @@ export default function HomePage() {
           <div data-reveal>
             <p className="eyebrow">Precio</p>
             <h2>Una licencia personal. Un solo pago.</h2>
-            <p>Durante la vista previa, puedes explorar FinanceMortgage y usar la calculadora completa desde tu navegador.</p>
+            <p>Explora el caso de ejemplo y consulta la oferta de FinanceMortgage en ProductHub.</p>
           </div>
           <article id="oferta-personal" className="pricing-card" data-reveal>
             <h3>FinanceMortgage — Licencia personal</h3>
-            <div className="price-amount">{formatCurrency(product.price)} <span>{product.currency}</span></div>
-            <p className="price-caption">Precio propuesto de lanzamiento · Pago único</p>
             <ul>{licenseIncludes.map((item) => <li key={item}>{item}</li>)}</ul>
             <div className="pricing-actions">
               {purchaseUrl ? <PurchaseLink href={purchaseUrl} /> : <button className="button button-primary" type="button" disabled>Comprar FinanceMortgage</button>}
-              <p>{purchaseUrl ? 'Enlace de Gumroad habilitado en este entorno de prueba.' : 'La compra estará disponible cuando se habilite la activación de licencias.'}</p>
+              {!purchaseUrl && <p>Las compras aún no están habilitadas.</p>}
               <Link className="text-link" href="/calculator">Abrir la calculadora completa</Link>
             </div>
           </article>

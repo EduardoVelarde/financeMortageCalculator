@@ -1,38 +1,39 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const gumroad = process.env.PLAYWRIGHT_GUMROAD_MODE ?? 'missing';
 const production = process.env.PLAYWRIGHT_PRODUCTION === '1';
-const checkoutModes = {
-  missing: { url: '', port: 3100 },
-  invalid: { url: 'https://gumroad.com.example.test/l/financemortgage', port: 3101 },
-  valid: { url: 'https://financemortgage.gumroad.com/l/financemortgage', port: 3102 }
-};
-if (gumroad !== 'missing' && gumroad !== 'invalid' && gumroad !== 'valid') {
-  throw new Error('PLAYWRIGHT_GUMROAD_MODE debe ser missing, invalid o valid.');
-}
-const checkout = checkoutModes[gumroad];
-const port = checkout.port + (production ? 3 : 0);
-const preview = process.env.VERCEL_ENV === 'preview';
+const checkoutEnabled = process.env.PLAYWRIGHT_CHECKOUT === '1';
+const origin = 'http://127.0.0.1:3100';
+const productHub = 'http://127.0.0.1:3199';
 
 export default defineConfig({
   testDir: './tests',
-  testMatch: gumroad === 'missing' ? '**/*.spec.ts' : '**/purchase.spec.ts',
+  workers: 1,
   retries: process.env.CI ? 1 : 0,
   use: {
-    baseURL: `http://127.0.0.1:${port}`,
-    trace: 'retain-on-failure',
-    channel: process.env.PLAYWRIGHT_CHROME === '1' ? 'chrome' : undefined,
-    ...devices['Desktop Chrome']
+    ...devices['Desktop Chrome'],
+    baseURL: origin,
+    trace: 'off',
+    channel: process.env.PLAYWRIGHT_CHROME === '1' ? 'chrome' : undefined
   },
-  webServer: {
-    command: `npm run ${production ? 'start' : 'dev'} -- --hostname 127.0.0.1 --port ${port}`,
-    url: `http://127.0.0.1:${port}`,
-    timeout: 120_000,
-    gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 },
-    env: {
-      NEXT_PUBLIC_GUMROAD_PRODUCT_URL: checkout.url,
-      VERCEL_ENV: preview ? 'preview' : 'production',
-      NEXT_TELEMETRY_DISABLED: '1'
+  webServer: [
+    { command: 'node tests/oidc-fixture.mjs', url: `${productHub}/health` },
+    {
+      command: `npm run ${production ? 'start' : 'dev'} -- --hostname 127.0.0.1 --port 3100`,
+      url: origin,
+      timeout: 120_000,
+      gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 },
+      env: {
+        PRODUCTHUB_URL: productHub,
+        PRODUCTHUB_ISSUER: `${productHub}/auth/v1`,
+        PRODUCTHUB_PRODUCT: 'finance-mortgage',
+        PRODUCTHUB_CLIENT_ID: 'finance-test',
+        PRODUCTHUB_CLIENT_SECRET: 'finance-test-secret',
+        PRODUCTHUB_CALLBACK_URL: `${origin}/auth/callback`,
+        PRODUCTHUB_SESSION_KEY: Buffer.alloc(32, 5).toString('base64url'),
+        FINANCEMORTGAGE_CHECKOUT_ENABLED: String(checkoutEnabled),
+        FINANCEMORTGAGE_MAINTENANCE: 'false',
+        NEXT_TELEMETRY_DISABLED: '1'
+      }
     }
-  }
+  ]
 });
