@@ -1,8 +1,18 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { DemoLink } from './commercial-interactions';
+
+export function HeaderActions({ mobile = false }: { mobile?: boolean }) {
+  const path = usePathname();
+  if (path === '/access-required' || path === '/calculator') return null;
+  return <>
+    <Link className={mobile ? undefined : 'login-link'} href="/login">Iniciar sesión</Link>
+    <Link className={mobile ? 'button button-primary' : 'button button-primary button-sm'} href="/#precio">Obtener acceso</Link>
+  </>;
+}
 
 export function MobileNavigation({ sections }: { sections: { id: string; label: string }[] }) {
   const [open, setOpen] = useState(false);
@@ -38,8 +48,7 @@ export function MobileNavigation({ sections }: { sections: { id: string; label: 
         {sections.map(({ id, label }) => id === 'demo'
           ? <DemoLink key={id} placement="header">{label}</DemoLink>
           : <Link key={id} href={`/#${id}`}>{label}</Link>)}
-        <Link href="/login">Iniciar sesión</Link>
-        <Link className="button button-primary" href="/#precio">Obtener acceso</Link>
+        <HeaderActions mobile />
       </nav>
     </div>
   );

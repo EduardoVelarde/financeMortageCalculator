@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { financialNotice } from '@/lib/commercial';
 import { getLegalLinks } from '@/lib/commercial-server';
 import { DemoLink } from './commercial-interactions';
-import { MobileNavigation } from './mobile-navigation';
+import { HeaderActions, MobileNavigation } from './mobile-navigation';
 
 const sections = [
   { id: 'funcionalidades', label: 'Funcionalidades' },
@@ -33,8 +33,7 @@ export function SiteHeader() {
             : <Link key={id} href={`/#${id}`}>{label}</Link>)}
         </nav>
         <div className="header-actions">
-          <Link className="login-link" href="/login">Iniciar sesión</Link>
-          <Link className="button button-primary button-sm" href="/#precio">Obtener acceso</Link>
+          <HeaderActions />
         </div>
         <MobileNavigation sections={sections} />
       </div>

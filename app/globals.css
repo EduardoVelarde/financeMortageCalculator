@@ -235,8 +235,10 @@ h1, h2, h3, h4 { color: var(--navy-deep); }
 .inner-page { padding-block: clamp(2.8rem, 6vw, 5rem); }
 .account-page { min-height: 60vh; display: grid; align-items: center; }
 .account-card { max-width: 46rem; border: 1px solid var(--line); border-radius: 1rem; padding: clamp(1rem, 4vw, 3rem); background: var(--tint); }
+.account-card h1 { font-size: clamp(2rem, 4vw, 3rem); max-width: 26ch; line-height: 1.1; }
 .account-card h1 + p { margin-top: .9rem; max-width: 53ch; color: var(--muted); line-height: 1.65; }
-.account-card .actions { margin-block: 1rem; }
+.account-card .actions { margin-top: 1.5rem; }
+.account-card form .button { width: 100%; }
 #contenido { scroll-margin-top: 5.5rem; }
 
 @media (prefers-reduced-motion: no-preference) {

@@ -4,7 +4,9 @@ import { CaseStudy, ProductPreview } from '@/components/case-study';
 import { DemoLink, DemoVideo, PurchaseLink, ScrollReveals, TrackPage, TrackVisibility } from '@/components/commercial-interactions';
 import { product } from '@/lib/commercial';
 import { getDemoVideoSources, siteUrl } from '@/lib/commercial-server';
-import { getPurchaseUrl } from '@/lib/producthub';
+import { getPurchaseUrl, licensePrice } from '@/lib/producthub';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   alternates: { canonical: '/' }
@@ -54,13 +56,13 @@ const licenseIncludes = [
 const questions = [
   ['¿Necesito instalar algún programa?', 'Puedes usar FinanceMortgage desde el navegador.'],
   ['¿Está diseñada para créditos hipotecarios en México?', 'Sí. Los montos están en pesos mexicanos y puedes ingresar la tasa anual, el plazo, el enganche y las aportaciones a capital.'],
-  ['¿Necesito pagar una mensualidad?', 'La licencia personal está prevista como un pago único, sin renovación automática.'],
+  ['¿Necesito pagar una mensualidad?', 'La licencia personal se paga una sola vez y no se renueva automáticamente.'],
   ['¿Puedo analizar diferentes propiedades?', 'Sí. Puedes cambiar los datos de la propiedad y volver a simular cuantas veces quieras.'],
   ['¿Puedo exportar mis resultados?', 'Sí. La calculadora completa permite descargar la proyección anual en formato CSV.'],
   ['¿Cómo recibo mi acceso después de comprar?', 'ProductHub confirma el pago y vincula el acceso a tu cuenta.'],
   ['¿Los resultados garantizan que una propiedad será rentable?', 'Los resultados son simulaciones. El flujo, la plusvalía y el patrimonio final dependen de los supuestos y de lo que ocurra con la propiedad.'],
   ['¿Puedo utilizarla desde mi celular?', 'Sí. La landing, la demo y la calculadora se adaptan a la pantalla del celular.'],
-  ['¿Qué incluye mi licencia?', 'La oferta propuesta incluye uso individual de la calculadora completa, simulaciones ilimitadas, comparación de estrategias, proyección de patrimonio y exportación CSV.']
+  ['¿Qué incluye mi licencia?', 'La licencia incluye uso individual de la calculadora completa, simulaciones ilimitadas, comparación de estrategias, proyección de patrimonio y exportación CSV.']
 ];
 
 export default function HomePage() {
@@ -180,10 +182,11 @@ export default function HomePage() {
           <div data-reveal>
             <p className="eyebrow">Precio</p>
             <h2>Una licencia personal. Un solo pago.</h2>
-            <p>Explora el caso de ejemplo y consulta la oferta de FinanceMortgage en ProductHub.</p>
+            <p>Acceso de por vida a la calculadora completa, sin mensualidades.</p>
           </div>
           <article id="oferta-personal" className="pricing-card" data-reveal>
             <h3>FinanceMortgage — Licencia personal</h3>
+            {purchaseUrl && <p className="price-amount">{licensePrice}</p>}
             <ul>{licenseIncludes.map((item) => <li key={item}>{item}</li>)}</ul>
             <div className="pricing-actions">
               {purchaseUrl ? <PurchaseLink href={purchaseUrl} /> : <button className="button button-primary" type="button" disabled>Comprar FinanceMortgage</button>}

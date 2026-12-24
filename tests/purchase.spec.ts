@@ -22,6 +22,18 @@ test('la calculadora exige autorización vigente en ProductHub', async ({ page, 
     await page.goto('/calculator');
     await expect(page).toHaveURL(/\/access-required$/);
     await expect(page.getByRole('spinbutton', { name: 'Precio de la propiedad' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Tu cuenta aún no tiene una licencia activa' })).toBeVisible();
+    await expect(page.locator('a[href="/login"]')).toHaveCount(0);
+    const buy = page.getByRole('link', { name: 'Comprar licencia' });
+    if (process.env.PLAYWRIGHT_CHECKOUT === '1') {
+      await expect(buy).toHaveAttribute('href', 'http://127.0.0.1:3199/buy/finance-mortgage');
+      await expect(page.locator('main')).toContainText('$299 MXN');
+      await page.setViewportSize({ width: 375, height: 812 });
+      await expect(buy).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+    } else {
+      await expect(buy).toHaveCount(0);
+    }
     await page.getByRole('button', { name: 'Cerrar sesión' }).click();
     await expect(page).toHaveURL(/\/$/);
   } finally {
@@ -78,3 +90,11 @@ for (const mode of ['renew', 'expired', 'invalid', 'outage']) {
     }
   });
 }
+
+test('sin sesión no se atribuye una licencia ausente ni se ofrece cerrar sesión', async ({ page }) => {
+  await page.goto('/access-required');
+  await expect(page.getByRole('link', { name: 'Iniciar sesión' })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Comprar licencia' })).toHaveCount(0);
+  await expect(page.locator('main')).not.toContainText('no tiene una licencia activa');
+});
