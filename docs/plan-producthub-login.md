@@ -4,7 +4,16 @@ Revisión del 23 de diciembre de 2026 para el producto `finance-mortgage`.
 
 **Recomendación.** Preparar la integración con `@producthub/next@0.1.2` y verificarla en un entorno de prueba antes de publicarla. Restringir la calculadora afectará a quienes hoy la usan sin cuenta.
 
-## Evidencia
+## Ejecución del 23 de diciembre de 2026
+
+- SDK compilado desde ProductHub, commit local `5aa617c`. El archivo de npm coincide byte por byte con el instalado en FinanceMortgage.
+- FinanceMortgage `4995665` en [preview de Vercel](https://finance-mortage-calculator-git-fm-qa-eduardovelardes-projects.vercel.app/calculator) con cliente propio, producto oculto `finance-mortgage-qa` y nueve variables exclusivas de la rama `fm-qa`. El acceso de Vercel a la preview es independiente de la sesión de ProductHub.
+- Instalación limpia, lint, TypeScript y compilación correctos. Playwright local con Chrome aprobó 17 casos y omitió el reproductor por falta de video. En mantenimiento, la calculadora redirigió a indisponibilidad, la API devolvió 503 y la demo respondió 200.
+- En producción de FinanceMortgage pasó el caso de portada y demo. Fallaron los dos casos de autenticación por acceso anónimo y 404 de la API y del inicio de OAuth. La publicación de la calculadora sigue condicionada a verificar los permisos en la preview.
+- La primera prueba con Supabase real llegó a ReleaseReady y recibió 400 por un identificador de autorización de 32 caracteres. Se corrigió el formato en [ProductHub](https://github.com/EduardoVelarde/ProductHub/commit/34e0ea279aa3683aceed6db9a3192dead9366d8c) y [ReleaseReady](https://github.com/EduardoVelarde/releaseReady/commit/11391e2be3ae463db1a2d3c88fe40ecdd381da16). Las 21 migraciones compartidas coincidieron con los archivos del repositorio. Pasaron 14 pruebas de ProductHub, 142 de ReleaseReady y tres de integración con el formato de 32 caracteres y proveedor simulado.
+- Tras la publicación de ambos ajustes, la preview devolvió 307 a login, la API respondió 401 con `private, no-store` y la calculadora ocultó los controles. Se verificaron el callback exacto, PKCE S256, state y nonce. Supabase y ReleaseReady respondieron 302, ProductHub redirigió al login y el formulario de correo cargó con 200. Falta completar la autenticación interactiva y probar el retorno con y sin permiso.
+
+## Evidencia inicial
 
 | Entorno | Comprobación | Resultado |
 | --- | --- | --- |
